@@ -1,8 +1,8 @@
 'use strict';
 
-var DB_NAME = 'pwa-outbox-db';
-var DB_VERSION = 1;
-var STORE_NAME = 'transacciones_pendientes';
+const DB_NAME = 'pwa-outbox-db';
+const DB_VERSION = 1;
+const STORE_NAME = 'transacciones_pendientes';
 
 /**
  * Abre la base de datos IndexedDB y crea el object store en onupgradeneeded si no existe.
@@ -15,10 +15,10 @@ function abrirDB() {
       return;
     }
 
-    var request = indexedDB.open(DB_NAME, DB_VERSION);
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onupgradeneeded = function (event) {
-      var db = event.target.result;
+      const db = event.target.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, {
           keyPath: 'id',
@@ -49,11 +49,11 @@ function abrirDB() {
 function guardarRegistro(datos) {
   return abrirDB().then(function (db) {
     return new Promise(function (resolve, reject) {
-      var idGenerado;
-      var settled = false;
-      var tx = db.transaction(STORE_NAME, 'readwrite');
-      var store = tx.objectStore(STORE_NAME);
-      var request = store.add(datos);
+      let idGenerado;
+      let settled = false;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.add(datos);
 
       request.onsuccess = function (event) {
         idGenerado = event.target.result;
@@ -100,11 +100,11 @@ function guardarRegistro(datos) {
 function obtenerTodosLosRegistros() {
   return abrirDB().then(function (db) {
     return new Promise(function (resolve, reject) {
-      var resultados = [];
-      var settled = false;
-      var tx = db.transaction(STORE_NAME, 'readonly');
-      var store = tx.objectStore(STORE_NAME);
-      var request = store.getAll();
+      let resultados = [];
+      let settled = false;
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.getAll();
 
       request.onsuccess = function (event) {
         resultados = event.target.result || [];
@@ -152,10 +152,10 @@ function obtenerTodosLosRegistros() {
 function eliminarRegistro(id) {
   return abrirDB().then(function (db) {
     return new Promise(function (resolve, reject) {
-      var settled = false;
-      var tx = db.transaction(STORE_NAME, 'readwrite');
-      var store = tx.objectStore(STORE_NAME);
-      var request = store.delete(id);
+      let settled = false;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.delete(id);
 
       request.onerror = function (event) {
         if (!settled) {
@@ -200,14 +200,14 @@ function eliminarRegistro(id) {
 function actualizarEstadoRegistro(id, nuevoEstado) {
   return abrirDB().then(function (db) {
     return new Promise(function (resolve, reject) {
-      var settled = false;
-      var registroActualizado = null;
-      var tx = db.transaction(STORE_NAME, 'readwrite');
-      var store = tx.objectStore(STORE_NAME);
-      var getRequest = store.get(id);
+      let settled = false;
+      let registroActualizado = null;
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const getRequest = store.get(id);
 
       getRequest.onsuccess = function (event) {
-        var registro = event.target.result;
+        const registro = event.target.result;
         if (!registro) {
           settled = true;
           reject(new Error('No se encontró el registro con id: ' + id));
@@ -221,7 +221,7 @@ function actualizarEstadoRegistro(id, nuevoEstado) {
         }
         registroActualizado = registro;
 
-        var putRequest = store.put(registro);
+        const putRequest = store.put(registro);
         putRequest.onerror = function (putEvent) {
           if (!settled) {
             settled = true;

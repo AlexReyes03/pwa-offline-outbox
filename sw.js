@@ -2,11 +2,11 @@
 
 importScripts('./db-helper.js');
 
-var CACHE_NAME = 'static-outbox-v2';
-var API_URL = 'https://jsonplaceholder.typicode.com/posts';
-var SYNC_TAG = 'sync-reportes';
+const CACHE_NAME = 'static-outbox-v2';
+const API_URL = 'https://jsonplaceholder.typicode.com/posts';
+const SYNC_TAG = 'sync-reportes';
 
-var APP_SHELL_ASSETS = [
+const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './styles.css',
@@ -35,7 +35,7 @@ self.addEventListener('activate', function (event) {
     caches
       .keys()
       .then(function (cacheNames) {
-        var obsoletos = cacheNames.filter(function (name) {
+        const obsoletos = cacheNames.filter(function (name) {
           return name !== CACHE_NAME;
         });
         return Promise.all(
@@ -55,7 +55,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  var requestUrl = new URL(event.request.url);
+  const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) {
     return;
   }
@@ -90,7 +90,7 @@ function notificarClientesActualizacion() {
       includeUncontrolled: true
     })
     .then(function (clients) {
-      var payload = {
+      const payload = {
         tipo: 'OUTBOX_SINCRONIZADO',
         timestamp: Date.now()
       };
@@ -106,7 +106,7 @@ function notificarClientesActualizacion() {
  */
 function sincronizarPendientesSW() {
   return obtenerTodosLosRegistros().then(function (registros) {
-    var pendientes = registros.filter(function (reg) {
+    const pendientes = registros.filter(function (reg) {
       return reg.estado === 'pendiente';
     });
 
@@ -114,7 +114,7 @@ function sincronizarPendientesSW() {
       return Promise.resolve();
     }
 
-    var promesas = pendientes.map(function (reg) {
+    const promesas = pendientes.map(function (reg) {
       return fetch(API_URL, {
         method: 'POST',
         headers: {

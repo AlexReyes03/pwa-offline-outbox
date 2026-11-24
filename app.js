@@ -1,7 +1,7 @@
 'use strict';
 
-var API_URL = 'https://jsonplaceholder.typicode.com/posts';
-var SYNC_TAG = 'sync-reportes';
+const API_URL = 'https://jsonplaceholder.typicode.com/posts';
+const SYNC_TAG = 'sync-reportes';
 
 /**
  * Envía una incidencia por POST al endpoint configurado.
@@ -31,7 +31,7 @@ function enviarIncidenciaAPI(datos) {
  * Actualiza el indicador visual del estado de conectividad en el encabezado.
  */
 function actualizarIndicadorRed() {
-  var badge = document.getElementById('badge-red');
+  const badge = document.getElementById('badge-red');
   if (!badge) {
     return;
   }
@@ -50,7 +50,7 @@ function actualizarIndicadorRed() {
  * @param {string} mensaje
  */
 function mostrarFeedback(mensaje) {
-  var feedback = document.getElementById('estado-envio');
+  const feedback = document.getElementById('estado-envio');
   if (feedback) {
     feedback.textContent = mensaje;
   }
@@ -72,11 +72,20 @@ function formatearHora(timestamp) {
 }
 
 /**
+ * Detecta por capacidades (no por userAgent, que el usuario puede alterar) si el navegador
+ * puede delegar la sincronización al Service Worker mediante Background Sync.
+ * @returns {boolean}
+ */
+function soportaBackgroundSync() {
+  return 'serviceWorker' in navigator && 'SyncManager' in window;
+}
+
+/**
  * Registra la etiqueta de Background Sync si el navegador soporta SyncManager.
  * @returns {Promise<void>}
  */
 function registrarBackgroundSync() {
-  if (!('serviceWorker' in navigator) || !('SyncManager' in window)) {
+  if (!soportaBackgroundSync()) {
     return Promise.resolve();
   }
 
@@ -95,7 +104,7 @@ function registrarBackgroundSync() {
  * @returns {Promise<void>}
  */
 function procesarEnvioReporte(datosFormulario) {
-  var ahora = Date.now();
+  const ahora = Date.now();
 
   return enviarIncidenciaAPI(datosFormulario)
     .then(
@@ -146,7 +155,7 @@ function procesarEnvioReporte(datosFormulario) {
  * @returns {Promise<void>}
  */
 function renderizarColaOutbox() {
-  var lista = document.getElementById('lista-outbox');
+  const lista = document.getElementById('lista-outbox');
   if (!lista) {
     return Promise.resolve();
   }
@@ -156,49 +165,49 @@ function renderizarColaOutbox() {
       lista.replaceChildren();
 
       if (!registros || registros.length === 0) {
-        var emptyItem = document.createElement('li');
+        const emptyItem = document.createElement('li');
         emptyItem.className = 'outbox-empty';
         emptyItem.textContent = 'No hay incidencias en la bandeja.';
         lista.appendChild(emptyItem);
         return;
       }
 
-      var ordenados = registros.slice().sort(function (a, b) {
+      const ordenados = registros.slice().sort(function (a, b) {
         return (b.fechaCreacion || 0) - (a.fechaCreacion || 0);
       });
 
       ordenados.forEach(function (registro) {
-        var item = document.createElement('li');
+        const item = document.createElement('li');
         item.className = 'outbox-item';
 
-        var top = document.createElement('div');
+        const top = document.createElement('div');
         top.className = 'outbox-item-top';
 
-        var tituloEl = document.createElement('h3');
+        const tituloEl = document.createElement('h3');
         tituloEl.className = 'outbox-title';
         tituloEl.textContent = registro.titulo || 'Sin título';
 
-        var estado = registro.estado === 'sincronizado' ? 'sincronizado' : 'pendiente';
-        var pill = document.createElement('span');
+        const estado = registro.estado === 'sincronizado' ? 'sincronizado' : 'pendiente';
+        const pill = document.createElement('span');
         pill.className = 'status-pill status-pill--' + estado;
         pill.textContent = estado;
 
         top.appendChild(tituloEl);
         top.appendChild(pill);
 
-        var descEl = document.createElement('p');
+        const descEl = document.createElement('p');
         descEl.className = 'outbox-desc';
         descEl.textContent = registro.descripcion || '';
 
-        var meta = document.createElement('div');
+        const meta = document.createElement('div');
         meta.className = 'outbox-meta';
 
-        var creadaEl = document.createElement('span');
+        const creadaEl = document.createElement('span');
         creadaEl.textContent = 'Creada: ' + formatearHora(registro.fechaCreacion);
         meta.appendChild(creadaEl);
 
         if (registro.fechaSincronizacion) {
-          var syncEl = document.createElement('span');
+          const syncEl = document.createElement('span');
           syncEl.textContent = 'Sincronizada: ' + formatearHora(registro.fechaSincronizacion);
           meta.appendChild(syncEl);
         }
@@ -223,7 +232,7 @@ function renderizarColaOutbox() {
 function sincronizarPendientesFallback() {
   return obtenerTodosLosRegistros()
     .then(function (registros) {
-      var pendientes = registros.filter(function (reg) {
+      const pendientes = registros.filter(function (reg) {
         return reg.estado === 'pendiente';
       });
 
@@ -231,7 +240,7 @@ function sincronizarPendientesFallback() {
         return Promise.resolve();
       }
 
-      var promesas = pendientes.map(function (reg) {
+      const promesas = pendientes.map(function (reg) {
         return enviarIncidenciaAPI({
           titulo: reg.titulo,
           descripcion: reg.descripcion
@@ -258,7 +267,7 @@ function sincronizarPendientesFallback() {
 function purgarSincronizados() {
   return obtenerTodosLosRegistros()
     .then(function (registros) {
-      var sincronizados = registros.filter(function (reg) {
+      const sincronizados = registros.filter(function (reg) {
         return reg.estado === 'sincronizado';
       });
 
@@ -267,7 +276,7 @@ function purgarSincronizados() {
         return Promise.resolve();
       }
 
-      var promesas = sincronizados.map(function (reg) {
+      const promesas = sincronizados.map(function (reg) {
         return eliminarRegistro(reg.id);
       });
 
@@ -307,15 +316,21 @@ document.addEventListener('DOMContentLoaded', function () {
   renderizarColaOutbox();
   registrarServiceWorker();
 
-  var form = document.getElementById('form-incidencia');
+  // Sin Background Sync (p. ej. Safari en iOS) no existe evento sync al reabrir la app, y el evento
+  // online no se dispara si la página ya carga con red; se barren los pendientes al iniciar.
+  if (!soportaBackgroundSync() && navigator.onLine) {
+    sincronizarPendientesFallback();
+  }
+
+  const form = document.getElementById('form-incidencia');
   if (form) {
     form.addEventListener('submit', function (event) {
       event.preventDefault();
 
-      var inputTitulo = document.getElementById('titulo');
-      var inputDescripcion = document.getElementById('descripcion');
-      var titulo = inputTitulo ? inputTitulo.value.trim() : '';
-      var descripcion = inputDescripcion ? inputDescripcion.value.trim() : '';
+      const inputTitulo = document.getElementById('titulo');
+      const inputDescripcion = document.getElementById('descripcion');
+      const titulo = inputTitulo ? inputTitulo.value.trim() : '';
+      const descripcion = inputDescripcion ? inputDescripcion.value.trim() : '';
 
       if (!titulo || !descripcion) {
         mostrarFeedback('Completa el título y la descripción antes de enviar.');
@@ -330,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  var btnPurgar = document.getElementById('btn-purgar');
+  const btnPurgar = document.getElementById('btn-purgar');
   if (btnPurgar) {
     btnPurgar.addEventListener('click', function () {
       purgarSincronizados();
@@ -340,7 +355,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 window.addEventListener('online', function () {
   actualizarIndicadorRed();
-  if (!('SyncManager' in window) || !('serviceWorker' in navigator)) {
+  if (!soportaBackgroundSync()) {
     sincronizarPendientesFallback();
   }
 });
